@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulação IoT – Porta do Elevador</title>
+  <style>
+    /* ---------- BASE ---------- */
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #bbdefb);
+      margin: 0; padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    h1 {
+      color: #0056b3;
+      position: absolute;
+      top: 12px; left: 0; right: 0;
+      text-align: center;
+      font-size: 30px;
+      padding: 0px 0;
+      border-radius: 6px;
+    }
+
+    /* ---------- TÍTULO NO TOPO DO CONTAINER ---------- */
+    .titulo-container {
+      position: absolute;
+      top: -50px; left: 0; right: 0;
+      text-align: center;
+      color: #0056b3;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      z-index: 10;
+    }
+
+    /* ---------- CONTAINER PRINCIPAL ---------- */
+    .container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 30px 30px 40px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+      width: 980px;
+      min-height: 520px;
+      overflow: hidden;
+    }
+
+    /* ---------- AVISO DE INSTRUÇÃO ---------- */
+    .instrucao {
+      margin-top: 10px;
+      margin-bottom: 20px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    /* ---------- BOTÕES ---------- */
+    .botoes-container {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+      justify-content: center;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .btn-aleatorio {
+      background: linear-gradient(135deg, #4CAF50, #45a049);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-aleatorio:hover:not(:disabled) {
+      background: linear-gradient(135deg, #45a049, #4CAF50);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+    }
+
+    .btn-aleatorio:active {
+      transform: translateY(0);
+    }
+
+    .btn-aleatorio:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .btn-aleatorio.ativo {
+      background: linear-gradient(135deg, #f44336, #d32f2f);
+    }
+
+    .btn-aleatorio.ativo:hover {
+      background: linear-gradient(135deg, #d32f2f, #f44336);
+      box-shadow: 0 6px 20px rgba(244, 67, 54, 0.4);
+    }
+
+    /* ---------- STATUS E LOG ---------- */
+    .status-container {
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .status-aleatorio {
+      background: rgba(76, 175, 80, 0.1);
+      border: 2px solid #4CAF50;
+      color: #2e7d32;
+      padding: 10px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .log-acao {
+      background: rgba(0, 123, 255, 0.1);
+      border: 1px solid #007bff;
+      color: #004085;
+      padding: 8px 12px;
+      border-radius: 15px;
+      font-size: 13px;
+      font-weight: 500;
+      margin: 5px 0;
+      animation: pulse 0.6s ease-in-out;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* ---------- CONTEÚDO PRINCIPAL ---------- */
+    .conteudo {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      width: 100%;
+      gap: 30px;
+    }
+
+    /* ---------- PAINEL IOT ---------- */
+    .painel {
+      width: 260px;
+      background: linear-gradient(180deg, #f5faff, #e8f4ff);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid #c0dfff;
+      height: 340px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+    }
+    .painel h2 {
+      margin: 0 0 15px;
+      text-align: center;
+      color: #0056b3;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+    }
+    .info {
+      background: #fff;
+      border-radius: 10px;
+      padding: 12px 15px;
+      font-weight: 600;
+      color: #222;
+      font-size: 16px;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    /* ---------- ELEVADOR ---------- */
+    .elevador-container {
+      position: relative;
+      width: 340px;
+      height: 340px;
+      background: #ddd;
+      border: 4px solid #333;
+      border-radius: 18px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    }
+    canvas { display: block; }
+
+    /* ---------- LEGENDA ---------- */
+    #legenda {
+      position: absolute;
+      bottom: 12px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.92);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #333;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      font-weight: bold;
+    }
+
+    /* ---------- STATUS DA PORTA ---------- */
+    #statusPorta {
+      position: absolute;
+      top: 12px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    /* ---------- IMAGEM DA PORTA ---------- */
+    .imagem-estado {
+      position: relative;
+      width: 300px;
+      height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #fafafa, #f0f0f0);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    }
+    .imagem-estado img {
+      position: absolute;
+      width: 260px;
+      height: auto;
+      border-radius: 12px;
+      transition: opacity 0.6s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .imagem-estado img.hidden { opacity: 0; }
+  </style>
+</head>
+<body>
+
+    <h1>Simulação IoT - Controle de Porta de Elevador</h1>
+
+  <div class="container">
+    <div class="titulo-container">Simulação IoT - Controle de Porta de Elevador</div>
+
+    <!-- AVISO DE INSTRUÇÃO -->
+    <div class="instrucao">Clique no elevador para adicionar/remover pessoas ou obstruções</div>
+
+    <!-- BOTÕES -->
+    <div class="botoes-container">
+      <button class="btn-aleatorio" id="btnAleatorio">
+        🎲 Iniciar Simulação (Adiciona 2/Remove 2)
+      </button>
+    </div>
+
+    <!-- STATUS E LOG -->
+    <div class="status-container">
+      <div class="status-aleatorio" id="statusAleatorio">
+        ✅ Simulação Ativa: Adiciona 2 → Remove 2 (a cada 2 segundos)
+      </div>
+      <div id="logAcoes"></div>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <div class="conteudo">
+
+      <!-- PAINEL IOT -->
+      <div class="painel">
+        <h2>Painel IoT</h2>
+        <div class="info" id="info-presenca">Sensor de Presença: 0</div>
+        <div class="info" id="info-obstrucao">Sensor de Obstrução: 0</div>
+        <div class="info" id="info-acao">Ação da Porta: Aberta</div>
+        <div class="info" id="info-total">Total de Pessoas: 0</div>
+      </div>
+
+      <!-- ELEVADOR -->
+      <div class="elevador-container" id="elevador">
+        <canvas id="canvasElevador" width="340" height="340"></canvas>
+        <div id="legenda">🔵 Pessoa | 🔴 Obstrução</div>
+        <div id="statusPorta">Porta: <span id="estadoPorta">Aberta</span></div>
+      </div>
+
+      <!-- IMAGENS DA PORTA -->
+      <div class="imagem-estado">
+        <img id="imgAberta" src="aberta.png" alt="Porta Aberta" class="hidden">
+        <img id="imgFechada" src="fechada.png" alt="Porta Fechada">
+      </div>
+
+    </div>
+  </div>
+
+<script>
+    /* ---------- ELEMENTOS ---------- */
+    const canvas   = document.getElementById('canvasElevador');
+    const ctx      = canvas.getContext('2d');
+    const elevador = document.getElementById('elevador');
+    const btnAleatorio = document.getElementById('btnAleatorio');
+    const statusAleatorio = document.getElementById('statusAleatorio');
+    const logAcoes = document.getElementById('logAcoes');
+
+    const imgAberta = document.getElementById('imgAberta');
+    const imgFechada= document.getElementById('imgFechada');
+
+    const infoPresenca = document.getElementById('info-presenca');
+    const infoObstrucao= document.getElementById('info-obstrucao');
+    const infoAcao     = document.getElementById('info-acao');
+    const infoTotal    = document.getElementById('info-total');
+    const estadoPorta  = document.getElementById('estadoPorta');
+
+    const larguraPorta = 90;
+    const raio = 16;
+    let circulos = [];
+    let intervaloAleatorio = null;
+    let modoAleatorioAtivo = false;
+    let contadorSimulacao = 0;
+
+    /* ---------- INTERAÇÃO MANUAL ---------- */
+    elevador.addEventListener('click', e => {
+      const rect = elevador.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const idx = circulos.findIndex(c => Math.hypot(c.x - x, c.y - y) < raio * 2);
+      if (idx >= 0) circulos.splice(idx, 1);
+      else circulos.push({x, y});
+
+      atualizar();
+    });
+
+    /* ---------- ADICIONAR 2 CÍRCULOS DIFERENTES ---------- */
+    function adicionarDoisCirculos() {
+      for (let i = 0; i < 2; i++) {
+        let novaPosicao;
+        let tentativas = 0;
+        
+        // Garante posições únicas e diferentes dos existentes
+        do {
+          const x = Math.random() * (canvas.width - raio * 4) + raio * 2;
+          const y = Math.random() * (canvas.height - raio * 4) + raio * 2;
+          novaPosicao = {x, y};
+          tentativas++;
+        } while (circulos.some(c => Math.hypot(c.x - novaPosicao.x, c.y - novaPosicao.y) < raio * 3) && tentativas < 10);
+        
+        circulos.push(novaPosicao);
+      }
+      
+      logAcao(`➕ Adicionou 2 pessoas (Simulação ${++contadorSimulacao})`);
+    }
+
+    /* ---------- REMOVER 2 CÍRCULOS DIFERENTES ---------- */
+    function removerDoisCirculos() {
+      if (circulos.length >= 2) {
+        // Remove 2 círculos em posições diferentes
+        const idx1 = Math.floor(Math.random() * circulos.length);
+        let idx2 = Math.floor(Math.random() * circulos.length);
+        
+        // Garante que sejam índices diferentes
+        while (idx2 === idx1) {
+          idx2 = Math.floor(Math.random() * circulos.length);
+        }
+        
+        // Remove em ordem reversa para não bagunçar os índices
+        if (idx2 > idx1) {
+          circulos.splice(idx2, 1);
+          circulos.splice(idx1, 1);
+        } else {
+          circulos.splice(idx1, 1);
+          circulos.splice(idx2, 1);
+        }
+        
+        logAcao(`🗑️ Removeu 2 pessoas`);
+      } else if (circulos.length === 1) {
+        circulos.splice(0, 1);
+        logAcao(`🗑️ Removeu 1 pessoa`);
+      }
+    }
+
+    /* ---------- LOG DE AÇÕES ---------- */
+    function logAcao(texto) {
+      const logElement = document.createElement('div');
+      logElement.className = 'log-acao';
+      logElement.textContent = `${new Date().toLocaleTimeString()}: ${texto}`;
+      logAcoes.insertBefore(logElement, logAcoes.firstChild);
+      
+      // Mantém apenas os últimos 5 logs
+      while (logAcoes.children.length > 5) {
+        logAcoes.removeChild(logAcoes.lastChild);
+      }
+    }
+
+    /* ---------- SIMULAÇÃO: ADICIONA 2 → REMOVE 2 ---------- */
+    function executarSimulacao() {
+      if (!modoAleatorioAtivo) return;
+      
+      // PASSO 1: ADICIONA 2 CÍRCULOS
+      if (circulos.length < 15) {
+        adicionarDoisCirculos();
+        atualizar();
+      }
+      
+      // PASSO 2: AGUARDA 1 SEGUNDO E REMOVE 2 CÍRCULOS
+      setTimeout(() => {
+        if (modoAleatorioAtivo) {
+          removerDoisCirculos();
+          atualizar();
+        }
+      }, 1000);
+    }
+
+    /* ---------- BOTÃO DE SIMULAÇÃO ---------- */
+    btnAleatorio.addEventListener('click', () => {
+      if (modoAleatorioAtivo) {
+        // PARAR
+        if (intervaloAleatorio) {
+          clearInterval(intervaloAleatorio);
+        }
+        modoAleatorioAtivo = false;
+        btnAleatorio.textContent = '🎲 Iniciar Simulação (Adiciona 2/Remove 2)';
+        btnAleatorio.classList.remove('ativo');
+        statusAleatorio.style.display = 'none';
+        logAcao('⏹️ Simulação parada');
+      } else {
+        // INICIAR
+        modoAleatorioAtivo = true;
+        contadorSimulacao = 0;
+        btnAleatorio.textContent = '⏹️ Parar Simulação';
+        btnAleatorio.classList.add('ativo');
+        statusAleatorio.style.display = 'block';
+        logAcoes.innerHTML = ''; // Limpa logs anteriores
+        
+        logAcao('🚀 Simulação iniciada: Adiciona 2 → Remove 2');
+        
+        // EXECUTA A CADA 2 SEGUNDOS
+        intervaloAleatorio = setInterval(() => {
+          executarSimulacao();
+        }, 2000);
+      }
+    });
+
+    /* ---------- DESENHO ---------- */
+    function desenharElevador() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Porta
+      ctx.fillStyle = '#777';
+      ctx.fillRect(0, 0, larguraPorta, canvas.height);
+
+      // Interior
+      ctx.fillStyle = '#bbb';
+      ctx.fillRect(larguraPorta, 0, canvas.width - larguraPorta, canvas.height);
+
+      // Círculos
+      circulos.forEach(c => {
+        const cor = (c.x < larguraPorta + raio) ? 'red' : 'blue';
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, raio, 0, Math.PI * 2);
+        ctx.fillStyle = cor;
+        ctx.fill();
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    }
+
+    /* ---------- ATUALIZAÇÃO DE IMAGEM ---------- */
+    function atualizarImagem(aberta) {
+      if (aberta) {
+        imgAberta.classList.remove('hidden');
+        imgFechada.classList.add('hidden');
+      } else {
+        imgFechada.classList.remove('hidden');
+        imgAberta.classList.add('hidden');
+      }
+    }
+
+    /* ---------- LÓGICA PRINCIPAL ---------- */
+    function atualizar() {
+      desenharElevador();
+
+      const temPessoa    = circulos.length > 0;
+      const temObstrucao = circulos.some(c => c.x < larguraPorta + raio);
+
+      const sensorPresenca = temPessoa ? 1 : 0;
+      const sensorObstrucao = temObstrucao ? 1 : 0;
+
+      const portaFechada = temPessoa && !temObstrucao;
+      const portaAberta  = !portaFechada;
+
+      infoPresenca.textContent  = `Sensor de Presença: ${sensorPresenca}`;
+      infoObstrucao.textContent = `Sensor de Obstrução: ${sensorObstrucao}`;
+      infoAcao.textContent      = `Ação da Porta: ${portaAberta ? "Aberta" : "Fechada"}`;
+      infoTotal.textContent     = `Total de Pessoas: ${circulos.length}`;
+
+      estadoPorta.textContent = portaAberta ? "Aberta" : "Fechada";
+
+      atualizarImagem(portaAberta);
+    }
+
+    // Inicialização
+    atualizar();
+  </script>
+</body>
+</html>
